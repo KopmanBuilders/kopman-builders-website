@@ -451,7 +451,6 @@ ul{margin:0;padding:0}
 
 /* Photo status + thank-you page (v6) */
 .photo-msg.is-info{color:var(--charcoal);background:var(--stone);border-left-color:var(--gold)}
-.photo-packed{display:none!important}
 .btn[disabled]{opacity:.7;cursor:progress}
 .thanks-section{padding:96px 0 110px;background:var(--stone)}
 .thanks-card{max-width:720px;margin:0 auto;background:#fff;border-top:3px solid var(--gold);padding:60px 56px 50px;text-align:center;box-shadow:0 30px 70px -40px rgba(0,0,0,.35)}
