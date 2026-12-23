@@ -453,47 +453,107 @@
     });
   }
 
-    /* FormSubmit: native multipart POST so photo attachments are delivered by email */
+    /* Forminit: AJAX multipart POST (no interstitial page, no captcha), then redirect to thanks.html */
+    var FORMINIT_ENDPOINT = 'https://forminit.com/f/yvocbx48s9k';
     var btn = form.querySelector('button[type="submit"]');
     var btnLabel = btn ? btn.textContent : '';
-    var nextInput = form.querySelector('[data-next-url]');
-    if (nextInput) {
-      try { nextInput.value = new URL('thanks.html', window.location.href).href; } catch (e) {}
-    }
-    var packed = document.getElementById('photo-packed');
-    var packPhotos = function () {
-      var files = getPhotos();
-      if (packed) packed.innerHTML = '';
-      if (!files.length) return true;
-      if (typeof DataTransfer !== 'function') return false;
-      try {
-        files.forEach(function (f, i) {
-          var inp = document.createElement('input');
-          inp.type = 'file';
-          inp.name = 'photo_' + (i + 1);
-          inp.tabIndex = -1;
-          inp.setAttribute('data-packed-photo', '');
-          var dt = new DataTransfer();
-          dt.items.add(f);
-          inp.files = dt.files;
-          (packed || form).appendChild(inp);
-        });
-        if (photoInput) photoInput.removeAttribute('name');
-        return true;
-      } catch (e) {
-        if (packed) packed.innerHTML = '';
-        return false;
-      }
-    };
     var resetButton = function () {
       if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
       form.removeAttribute('aria-busy');
     };
     window.addEventListener('pageshow', function (e) { if (e.persisted) resetButton(); });
 
+    var val = function (n) { var el = form.elements[n]; return el && typeof el.value === 'string' ? el.value.trim() : ''; };
+
+    /* Normalize North American numbers to E.164 (+1XXXXXXXXXX). Anything else is kept as typed in fi-text-phone. */
+    var normalizePhone = function (raw) {
+      var d = (raw || '').replace(/\D/g, '');
+      if (d.length === 10) return '+1' + d;
+      if (d.length === 11 && d.charAt(0) === '1') return '+' + d;
+      if (/^\+1[\s().-]*\d/.test(raw || '') && d.length === 11) return '+' + d;
+      return null;
+    };
+
+    var buildFormData = function () {
+      var fd = new FormData();
+      /* Forminit rejects names containing characters other than letters, spaces, - ' . (and digits);
+         send a cleaned sender name and keep the name exactly as typed in fi-text-name. */
+      var rawName = val('name');
+      var cleanName = rawName.replace(/[^\p{L}\p{M}0-9 \-'\u2019.]/gu, ' ').replace(/\s+/g, ' ').trim();
+      if (!/[\p{L}0-9]/u.test(cleanName)) cleanName = 'Website Visitor';
+      fd.append('fi-sender-fullName', cleanName);
+      if (cleanName !== rawName) fd.append('fi-text-name', rawName);
+      var rawPhone = val('phone');
+      var e164 = normalizePhone(rawPhone);
+      if (e164) {
+        fd.append('fi-sender-phone', e164);
+      } else if (rawPhone) {
+        fd.append('fi-text-phone', rawPhone);
+      }
+      var email = val('email');
+      if (email) fd.append('fi-sender-email', email);
+      fd.append('fi-text-neighbourhood', val('neighbourhood'));
+      fd.append('fi-text-projectType', val('project_type'));
+      var timeline = val('timeline');
+      if (timeline) fd.append('fi-text-timeline', timeline);
+      fd.append('fi-text-message', val('details'));
+
+      var photos = getPhotos();
+      if (!photos.length && photoInput && photoInput.files && photoInput.files.length) {
+        /* Older browser without DataTransfer support */
+        photos = Array.prototype.slice.call(photoInput.files);
+      }
+      photos.forEach(function (f) { fd.append('fi-file-photos[]', f, f.name || 'photo.jpg'); });
+
+      var hp = form.elements['_gotcha'];
+      fd.append('_gotcha', hp ? hp.value : '');
+      return fd;
+    };
+
+    var SEND_ERROR = 'Sorry, your request could not be sent. Please call (613) 581-5914 or email info@kopmanbuilders.ca.';
+    var showSendError = function () {
+      sending = false;
+      resetButton();
+      status.className = 'form-status error';
+      status.textContent = SEND_ERROR;
+      if (status.scrollIntoView) status.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    var sendToForminit = function () {
+      var fd;
+      try { fd = buildFormData(); } catch (e) { showSendError(); return; }
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 60000) : null;
+      fetch(FORMINIT_ENDPOINT, {
+        method: 'POST',
+        body: fd,
+        headers: { 'Accept': 'application/json' },
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (res) {
+        return res.text().then(function (text) {
+          var data = null;
+          try { data = JSON.parse(text); } catch (e) { data = null; }
+          return { ok: res.ok, status: res.status, data: data };
+        });
+      }).then(function (r) {
+        if (timer) clearTimeout(timer);
+        var d = r.data;
+        var good = r.ok && d && !d.error && d.success !== false &&
+          (d.success === true || (d.submission && d.submission.hashId));
+        if (good) {
+          window.location.href = 'thanks.html';
+          return;
+        }
+        showSendError();
+      }).catch(function () {
+        if (timer) clearTimeout(timer);
+        showSendError();
+      });
+    };
+
     var sending = false;
     form.addEventListener('submit', function (e) {
-      e.preventDefault(); /* held only while validation and photo optimization finish; then native form.submit() */
+      e.preventDefault(); /* validation, photo optimization, then AJAX submit to Forminit */
       if (sending) return;
       status.className = 'form-status';
       var firstBad = null;
@@ -514,16 +574,9 @@
           if (pf) pf.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
-        if (nextInput) { try { nextInput.value = new URL('thanks.html', window.location.href).href; } catch (er) {} }
-        if (!packPhotos() && photoInput) {
-          /* Older browser without DataTransfer: send the picker selection under its own name */
-          photoInput.setAttribute('name', 'photos');
-        }
-        HTMLFormElement.prototype.submit.call(form);
+        sendToForminit();
       }).catch(function () {
-        sending = false; resetButton();
-        status.className = 'form-status error';
-        status.textContent = 'Sorry, your request could not be sent. Please call (613) 581-5914 or email info@kopmanbuilders.ca.';
+        showSendError();
       });
     });
   }
