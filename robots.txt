@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://www.kopmanbuilders.ca/sitemap.xml
