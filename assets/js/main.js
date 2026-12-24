@@ -35,7 +35,7 @@
     var apply = function () {
       var shown = 0;
       items.forEach(function (it) {
-        var okCat = state.cat === 'all' || it.dataset.cat === state.cat;
+        var okCat = state.cat === 'all' || (it.dataset.cat || '').split(/\s+/).includes(state.cat); /* data-cat may list several categories */
         var okHood = state.hood === 'all' || it.dataset.hood === state.hood;
         it.hidden = !(okCat && okHood);
         if (!it.hidden) shown++;
