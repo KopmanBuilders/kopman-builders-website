@@ -226,7 +226,7 @@ ul{margin:0;padding:0}
 .cta-phone:hover{color:var(--gold-1)}
 
 /* Services page */
-.service-detail{display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,6vw,80px);align-items:center}
+.service-detail{display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,6vw,80px);align-items:start}
 .service-detail.reverse .sd-media{order:2}
 .sd-media{position:relative}
 .sd-media .primary{width:100%;aspect-ratio:4/5;object-fit:cover}
@@ -237,6 +237,13 @@ ul{margin:0;padding:0}
 .scope-list li{position:relative;padding-left:22px;color:var(--charcoal)}
 .scope-list li::before{content:"";position:absolute;left:0;top:.7em;width:9px;height:9px;background:var(--gold)}
 .sd-actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.hood-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
+.hood-card{padding:34px 30px;background:#fff;border:1px solid var(--line);border-top:3px solid var(--gold);display:flex;flex-direction:column}
+.hood-card h3{font-size:1.15rem}
+.hood-card p{flex:1}
+.hood-card .link-arrow{align-self:flex-start;margin-top:8px}
+.hood-note{margin:36px auto 0;max-width:820px;text-align:center}
+.hood-note a{color:var(--gold-2);text-decoration:underline;text-underline-offset:3px}
 
 /* About */
 .values-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
@@ -362,7 +369,7 @@ ul{margin:0;padding:0}
 @media (max-width:640px){
   body{font-size:16px}
   .container{width:calc(100% - 36px)}
-  .cards-3,.steps,.values-grid,.project-grid,.gallery-grid,.review-grid,.form-row,.scope-list,.check-list{grid-template-columns:1fr}
+  .cards-3,.steps,.values-grid,.hood-grid,.project-grid,.gallery-grid,.review-grid,.form-row,.scope-list,.check-list{grid-template-columns:1fr}
   .project-card.wide{grid-column:auto;aspect-ratio:4/3}
   .footer-grid{grid-template-columns:1fr;gap:34px}
   .intro-media .accent{right:10px;bottom:-24px;border-width:5px}
